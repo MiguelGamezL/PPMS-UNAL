@@ -2,9 +2,9 @@
 **Universidad Nacional de Colombia · Sede Bogotá**  
 Laboratorio de Mediciones Electro-Magnetotérmicas · Departamento de Física
 
-Material de trabajo para revisión científica. Los cuadernos incluyen las rutinas de lectura y no requieren montar Drive para iniciarse. El repositorio es privado. Use una cuenta con acceso o descargue el archivo .ipynb y ábralo desde Archivo → Subir cuaderno en Colab.
+Los siete cuadernos son públicos. Seleccione **Abrir en Colab** junto a la técnica de interés. También puede descargar el archivo `.ipynb` y abrirlo en Colab desde **Archivo → Subir cuaderno**. Las rutinas de lectura están incluidas y puede comenzar sin montar Google Drive.
 
-| Cuaderno | Acceso para colaboradores |
+| Cuaderno | Acceso público |
 |---|---|
 | [Utilidades y limpieza](PPMS_Colab0_Utils.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab0_Utils.ipynb) |
 | [Transporte eléctrico](PPMS_Colab1_Resistivity.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab1_Resistivity.ipynb) |
