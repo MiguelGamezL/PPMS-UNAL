@@ -114,7 +114,20 @@ print(f'PPMS_Colab2_Magnetometry.ipynb OK  (Ms = {Ms:.4f} emu/g con 10 mg)')
 
 ns = ejecutar(repo / 'PPMS_Colab3_HeatCapacity.ipynb', datos)
 assert ns['hc']['CpT'].notna().all()
-print('PPMS_Colab3_HeatCapacity.ipynb OK')
+# Cp = 5 mJ/mol·K² · T + 1,44e-4 J/mol·K⁴ · T³  →  θ_D = (12π⁴nR/5β)^(1/3) ≈ 238 K con n = 1
+th1 = (12 * np.pi**4 * 8.314462 / (5 * 1.44e-4)) ** (1 / 3)
+assert abs(ns['somm']['gamma'] - 5e-3) / 5e-3 < 0.05, ns['somm']['gamma']
+assert abs(ns['somm']['thetaD'] - th1) / th1 < 0.02, ns['somm']['thetaD']
+# Modelo de Debye: 3nR a alta T y βT³ a baja T
+dc = ns['debye_Cp']
+assert abs(dc(np.array([5000.]), 300, 2)[0] / (6 * 8.314462) - 1) < 1e-3
+b = 12 * np.pi**4 * 8.314462 / (5 * 300**3)
+assert abs(dc(np.array([3.]), 300, 1)[0] / (b * 27) - 1) < 1e-3
+print(f'PPMS_Colab3_HeatCapacity.ipynb OK  (γ = 5,0 mJ/mol·K², θ_D = {th1:.0f} K; modelo de Debye en sus límites)')
+
+ns = ejecutar(repo / 'PPMS_Colab3_HeatCapacity.ipynb', datos, cambios=[('N_ATOMS = None', 'N_ATOMS = 2')])
+assert abs(ns['somm']['thetaD'] / th1 - 2 ** (1 / 3)) < 0.02
+print('PPMS_Colab3_HeatCapacity.ipynb OK  (θ_D escala con N_ATOMS)')
 
 # ── 3. Formato completo de MultiVu ───────────────────────────────────────────
 import sys
