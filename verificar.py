@@ -3,6 +3,9 @@
 1. Hall, VSM, termopotencia y comparación multimódulo: modo DEMO y ZIP exportado.
 2. Cuadernos anteriores (utilidades, resistividad, MPMS3 y capacidad calorífica):
    archivos sintéticos con valores conocidos, incluida la normalización por masa.
+3. Archivos con el formato completo de MultiVu (datos_multivu.py): encabezado con
+   INFO, filas de comentario, MPMS3 en modo DC, curva virgen, ZFC/FC, Hall con la
+   ETO, campo sin registrar, exportación I-V simplificada y HC en µJ/K a dos campos.
 
 Uso: python verificar.py
 """
@@ -21,8 +24,11 @@ import matplotlib.pyplot as plt
 builtins.input = lambda *a, **k: '0'   # algunas celdas preguntan en Colab
 
 
-def ejecutar(p, datos=None):
-    """Ejecuta las celdas de código de un cuaderno y devuelve su espacio de nombres."""
+def ejecutar(p, datos=None, cambios=()):
+    """Ejecuta las celdas de código de un cuaderno y devuelve su espacio de nombres.
+
+    cambios: pares (texto, reemplazo) aplicados a cada celda antes de ejecutarla.
+    """
     ns = {'__name__': '__main__'}
     for i, c in enumerate(json.loads(p.read_text(encoding='utf8'))['cells']):
         if c['cell_type'] != 'code':
@@ -31,6 +37,8 @@ def ejecutar(p, datos=None):
         src = '\n'.join(l for l in src.splitlines() if not l.lstrip().startswith(('!', '%')))
         if datos is not None:
             src = src.replace('/content/', str(datos) + '/')
+        for a, b in cambios:
+            src = src.replace(a, b)
         exec(compile(src, f'{p.name}:{i}', 'exec'), ns)
         plt.close('all')
     return ns
@@ -107,6 +115,67 @@ print(f'PPMS_Colab2_Magnetometry.ipynb OK  (Ms = {Ms:.4f} emu/g con 10 mg)')
 ns = ejecutar(repo / 'PPMS_Colab3_HeatCapacity.ipynb', datos)
 assert ns['hc']['CpT'].notna().all()
 print('PPMS_Colab3_HeatCapacity.ipynb OK')
+
+# ── 3. Formato completo de MultiVu ───────────────────────────────────────────
+import sys
+sys.path.insert(0, str(repo))
+import datos_multivu as dm
+mv = Path(tmp.name) / 'multivu'
+dm.escribir_todos(mv)
+E = dm.ESPERADO
+cerca = lambda a, b, tol: abs(a - b) <= tol * abs(b)
+
+vsm = repo / 'PPMS_Colab2_VSM.ipynb'
+for archivo, Hc, masa, Ms in [('VSM_MH_300K.dat', E['vsm_Hc_T'], E['vsm_masa_mg'], E['vsm_Ms_emu_g']),
+                              ('MPMS3_MH_10K.dat', E['mpms_Hc_T'], E['mpms_masa_mg'], E['mpms_Ms_emu_g'])]:
+    ns = ejecutar(vsm, cambios=[("RUTA = 'DEMO'", f"RUTA = r'{mv / archivo}'")])
+    r = ns['resumen']
+    assert cerca(r.semiancho_T.iloc[0], Hc, 0.05), (archivo, r.semiancho_T.iloc[0])
+    assert cerca(ns['x'].M_emu_g.max(), Ms, 0.02), 'masa del encabezado no usada'
+    print(f'{vsm.name} OK  ({archivo}: semiancho = {r.semiancho_T.iloc[0]*1e3:.1f} mT, masa {masa} mg)')
+for archivo in ('VSM_MT_ZFC_FCW.dat', 'MPMS3_MT_ZFC_FCC.dat'):
+    ns = ejecutar(vsm, cambios=[("RUTA = 'DEMO'", f"RUTA = r'{mv / archivo}'"), ("modo='MH'", "modo='MT'")])
+    assert len(ns['resumen']) == 2, ns['resumen']
+    print(f'{vsm.name} OK  ({archivo}: dos ramas)')
+
+mag = repo / 'PPMS_Colab2_Magnetometry.ipynb'
+for mh, mt, Hc, Ms, modo in [('MPMS3_MH_10K.dat', 'MPMS3_MT_ZFC_FCC.dat', E['mpms_Hc_T'], E['mpms_Ms_emu_g'], 'FCC'),
+                             ('VSM_MH_300K.dat', 'VSM_MT_ZFC_FCW.dat', E['vsm_Hc_T'], E['vsm_Ms_emu_g'], 'FCW')]:
+    ns = ejecutar(mag, cambios=[('/content/M_H.dat', str(mv / mh)), ('/content/M_T.dat', str(mv / mt))])
+    p = ns['params_mh']
+    assert ns['mh']['virgin'] and cerca(p['Hc'], Hc, 0.05), p['Hc']
+    assert cerca(p['Ms'], Ms, 0.02), p['Ms']
+    assert ns['mt']['FC_modo'] == modo and len(ns['mt']['ZFC']) == len(ns['mt']['FC'])
+    print(f'{mag.name} OK  ({mh}: Hc = {p["Hc"]*1e3:.1f} mT, Ms = {p["Ms"]:.1f} emu/g; {mt}: {modo})')
+
+ns = ejecutar(repo / 'PPMS_Colab4_Hall.ipynb', cambios=[
+    ("RUTA = 'DEMO'", f"RUTA = r'{mv / 'ETO_Hall_10K.dat'}'"),
+    ("transversal='Resistance Ch2 (Ohms)' if demo else None", "transversal='Resistance Ch2 (Ohms)'"),
+    ("espesor_um=100. if demo else None", "espesor_um=0.5"),
+    ("rho_xx_ohm_m=1e-4 if demo else None", "rho_xx_ohm_m=2e-5"),
+    ("monobanda=demo", "monobanda=True")])
+r = ns['resumen']
+assert all(cerca(v, E['hall_n_cm3'], 0.01) for v in r['n_cm-3']), r['n_cm-3']
+assert all(cerca(v, E['hall_mu_cm2_Vs'], 0.01) for v in r['movilidad_cm2_Vs'])
+print(f'PPMS_Colab4_Hall.ipynb OK  (ETO_Hall_10K.dat: n = {r["n_cm-3"].mean():.3g} cm⁻³)')
+
+ns = ejecutar(repo / 'PPMS_Colab1_Resistivity.ipynb', cambios=[
+    ('/content/ETO.dat', str(mv / 'ETO_RT_sin_campo.dat')), ("FILE_IV = ''", f"FILE_IV = r'{mv / 'IV_simple.dat'}'")])
+tiv = ns['tabla_IV']
+R = tiv['R (Ω)']
+assert len(tiv) == 4 and np.isnan(R.iloc[0]) and R.dropna().is_monotonic_decreasing, tiv
+assert cerca(R.iloc[3], 2e4, 0.02), R      # R(300 K) = 20 kΩ en datos_multivu.iv_simple
+print('PPMS_Colab1_Resistivity.ipynb OK  (campo sin registrar; 4 barridos I-V)')
+
+for campo in (None, 20):
+    ns = ejecutar(repo / 'PPMS_Colab3_HeatCapacity.ipynb', cambios=[
+        ('/content/HC.dat', str(mv / 'HC_microJ_dos_campos.dat')), ('CAMPO_mT = None', f'CAMPO_mT = {campo}')])
+    assert ns['meta']['cp_basis'] == 'g' and ns['CAMPO_SEL'] == (campo or 0) and len(ns['hc']) == 56
+print('PPMS_Colab3_HeatCapacity.ipynb OK  (µJ/K → J/g·K; corridas a 0 y 20 mT separadas)')
+
+ns = ejecutar(repo / 'PPMS_Colab6_Comparacion.ipynb', cambios=[
+    ("RUTA = 'DEMO'", f"RUTA = [r'{mv / 'ETO_RT_sin_campo.dat'}', r'{mv / 'HC_microJ_dos_campos.dat'}', r'{mv / 'VSM_MT_ZFC_FCW.dat'}']")])
+print('PPMS_Colab6_Comparacion.ipynb OK  (campo sin registrar y HC a dos campos)')
 
 os.chdir(repo)
 tmp.cleanup()
