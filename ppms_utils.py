@@ -205,10 +205,17 @@ def parse_ppms_dat(filepath, encoding='latin-1', verbose=True):
         s = line.strip()
         if not s:
             continue
-        parts = s.split(',', 1)
-        try:
-            float(parts[0])
-        except ValueError:
+        # En MultiVu la 1.ª columna es "Comment" y casi siempre va vacía: la fila
+        # es de datos si algún campo después del primero es numérico.
+        es_dato = False
+        for v in s.split(',')[1:]:
+            try:
+                float(v)
+                es_dato = True
+                break
+            except ValueError:
+                pass
+        if not es_dato:
             metadata.setdefault('comments', []).append(s)
             continue
 
