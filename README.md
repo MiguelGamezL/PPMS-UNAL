@@ -13,7 +13,7 @@ Los ocho cuadernos son públicos. Seleccione **Abrir en Colab** junto a la técn
 | [Capacidad calorífica](PPMS_Colab3_HeatCapacity.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab3_HeatCapacity.ipynb) |
 | [Efecto Hall](PPMS_Colab4_Hall.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab4_Hall.ipynb) |
 | [Termopotencia y transporte térmico](PPMS_Colab5_Thermopower.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab5_Thermopower.ipynb) |
-| [Comparación multimódulo (borrador)](PPMS_Colab6_Comparacion.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab6_Comparacion.ipynb) |
+| [Comparación multimódulo](PPMS_Colab6_Comparacion.ipynb) | [Abrir en Colab](https://colab.research.google.com/github/MiguelGamezL/PPMS-UNAL/blob/main/PPMS_Colab6_Comparacion.ipynb) |
 
 ## Primera ejecución
 
@@ -31,7 +31,7 @@ Los cuadernos anteriores conservan sus modelos y requieren ajustar la ruta y los
 | Magnetometría | Lazo de semiancho 0,05 T, conversión SI y dos archivos MPMS3 con 250 y 199 lecturas | Formato VSM documentado, pendiente el contraste con equipo local. La identificación de ZFC/FC requiere el protocolo. |
 | TTO | 49, 28 y 31 filas aceptadas en tres archivos reales. ZT calculable en 59 filas. | Criterio conservador con S finito, T positiva y código de error cero. El filtro no certifica la calidad física del resultado. |
 | MPMS3 (cuaderno anterior) | Lazo sintético de 2 × 10⁻³ emu con 10 mg en el encabezado: Ms = 0,2 emu/g | Comprueba la lectura de la masa en mg y su conversión a g. |
-| Comparación multimódulo | Transición simulada a 120 K detectada en ETO, VSM, HC y TTO (dispersión 4 K) | Borrador. Solo eje de temperatura; los criterios de anomalía deben contrastarse con datos reales. |
+| Comparación multimódulo | Transición simulada a 120 K detectada en ETO, VSM, HC y TTO (dispersión 4 K) | Compara solo sobre el eje de temperatura; los criterios de anomalía deben contrastarse con datos reales. |
 | Formato MultiVu completo (`datos_multivu.py`) | VSM y MPMS3 con curva virgen: Hc = 15 y 30 mT, masa del encabezado; ZFC/FC al enfriar (FCC) y al calentar (FCW); Hall con el encabezado de la ETO: n = 5 × 10¹⁸ cm⁻³; R(T) sin campo registrado; I-V en exportación simplificada; HC en µJ/K a 0 y 20 mT | Archivos sintéticos que copian los encabezados, filas de comentario y columnas vacías de los archivos reales. |
 
 En diciembre de 2026 los cuadernos de resistividad (ETO e I-V), capacidad calorífica, termopotencia y comparación se corrieron además con archivos reales del laboratorio; esos archivos no están en el repositorio. No se han incorporado archivos experimentales ni salidas de los usuarios. Guarde sus mediciones fuera del repositorio. Para repetir las pruebas sintéticas en Python con NumPy, pandas, Matplotlib y SciPy use `python verificar.py`. Los cuadernos anteriores (utilidades, resistividad, MPMS3 y capacidad calorífica) se ejecutan de principio a fin con archivos sintéticos, sin revalidar todos sus modelos con datos reales.
